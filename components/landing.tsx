@@ -4,13 +4,14 @@ import Link from "next/link";
 import { useCopy } from "@/components/locale-provider";
 import { isGiftSeason } from "@/lib/gift";
 
-const FLAKES = Array.from({ length: 36 }, (_, index) => ({
-  left: `${(index * 29 + (index % 3) * 7) % 100}%`,
+const SNOW_COUNT = 42;
+
+const FLAKES = Array.from({ length: SNOW_COUNT }, (_, index) => ({
+  left: `${((index * 17) % SNOW_COUNT) * (100 / SNOW_COUNT)}%`,
   size: 7 + (index % 5) * 2,
-  duration: `${24 + (index % 10) * 1.8}s`,
-  delay: `${-((index * 1.7) % 28)}s`,
+  delay: `${-(32 * index) / SNOW_COUNT}s`,
   drift: `${(index % 2 === 0 ? 1 : -1) * (8 + (index % 4) * 5)}px`,
-  opacity: 0.32 + (index % 5) * 0.1,
+  opacity: 0.34 + (index % 5) * 0.1,
 }));
 
 function Snow() {
@@ -25,7 +26,6 @@ function Snow() {
             left: flake.left,
             width: flake.size,
             height: flake.size,
-            animationDuration: flake.duration,
             animationDelay: flake.delay,
             ["--snow-drift" as string]: flake.drift,
             ["--snow-opacity" as string]: flake.opacity,
@@ -48,9 +48,24 @@ export function Landing() {
   const text = useCopy();
   const gift = isGiftSeason();
   const chapters = [
-    { index: "01", title: text.chapterAccount, body: text.chapterAccountText },
-    { index: "02", title: text.chapterCouple, body: text.chapterCoupleText },
-    { index: "03", title: text.chapterWish, body: text.chapterWishText },
+    {
+      index: "01",
+      title: text.chapterAccount,
+      body: text.chapterAccountText,
+      image: "/chapters/account.jpg",
+    },
+    {
+      index: "02",
+      title: text.chapterCouple,
+      body: text.chapterCoupleText,
+      image: "/chapters/couple.jpg",
+    },
+    {
+      index: "03",
+      title: text.chapterWish,
+      body: text.chapterWishText,
+      image: "/chapters/wish.jpg",
+    },
   ];
 
   return (
@@ -94,16 +109,20 @@ export function Landing() {
           </div>
         </div>
       </section>
-      <section className="grid grid-cols-1 gap-3 px-3 pb-16 md:grid-cols-3 md:px-5">
+      <section className="grid grid-cols-1 gap-x-3 gap-y-12 px-3 pb-16 pt-12 md:grid-cols-3 md:px-5 md:pt-16">
         {chapters.map((chapter) => (
-          <Link
-            key={chapter.index}
-            href="/signup"
-            className="flex aspect-[4/5] flex-col justify-between bg-[#f2f2f2] p-6 md:aspect-[3/4]"
-          >
-            <span className="font-display text-5xl italic">{chapter.index}</span>
-            <span>
-              <span className="block text-[13px] font-light uppercase">
+          <Link key={chapter.index} href="/signup" className="group block">
+            <span className="block aspect-[3/4] overflow-hidden bg-[#f2f2f2]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={chapter.image}
+                alt=""
+                className="h-full w-full object-cover transition duration-700 ease-out group-hover:scale-[1.03] motion-reduce:transition-none motion-reduce:group-hover:scale-100"
+              />
+            </span>
+            <span className="mt-4 block px-2">
+              <span className="font-display text-5xl italic leading-none">{chapter.index}</span>
+              <span className="mt-4 block text-[13px] font-light uppercase">
                 {chapter.title}
               </span>
               <span className="mt-2 block max-w-xs text-[12px] font-light leading-5 text-[#555555]">
