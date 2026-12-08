@@ -384,60 +384,42 @@ export async function loadProductPhoto(sources: URL[]) {
   return null;
 }
 
+const PREVIEW_AGENTS = [
+  USER_AGENT,
+  "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)",
+  "Twitterbot/1.0",
+  "WhatsApp/2.23.20.0",
+];
+
 export async function inspectPage(pageUrl: URL) {
-  try {
-    const response = await networkFetch(pageUrl, {
-      redirect: "manual",
-      signal: AbortSignal.timeout(7000),
-      headers: {
-        Accept: "text/html",
-        "Accept-Encoding": "identity",
-        "User-Agent": USER_AGENT,
-      },
-    });
-    const link = response.headers.get("link") ?? "";
-    await response.body?.cancel().catch(() => undefined);
-    const head = await networkFetch(pageUrl, {
-      method: "HEAD",
-      redirect: "manual",
-      signal: AbortSignal.timeout(7000),
-      headers: {
-        Accept: "text/html",
-        "Accept-Encoding": "identity",
-        "User-Agent": USER_AGENT,
-      },
-    });
-    const headLink = head.headers.get("link") ?? "";
-    await head.body?.cancel().catch(() => undefined);
-    const sku = wortenSku(pageUrl);
-    let apiStatus = 0;
-    let apiHash = "";
-    if (sku) {
-      const api = new URL("https://www.worten.pt/worten-api/products/details");
-      api.searchParams.set("id", sku);
-      api.searchParams.set("ref", "sku");
-      const details = await networkFetch(api, {
+  const attempts = [];
+  for (const agent of PREVIEW_AGENTS) {
+    try {
+      const response = await networkFetch(pageUrl, {
         redirect: "follow",
         signal: AbortSignal.timeout(7000),
-        headers: { Accept: "application/json", "User-Agent": USER_AGENT },
+        headers: {
+          Accept: "text/html,application/xhtml+xml",
+          "Accept-Encoding": "identity",
+          "User-Agent": agent,
+        },
       });
-      apiStatus = details.status;
-      const body = new TextDecoder().decode(
-        (await readLimited(details.body, 20_000, true)) ?? new Uint8Array(),
-      );
-      apiHash = body.match(/"default"\s*:\s*"([a-f0-9]{40})"/)?.[1] ?? "";
+      const bytes = await readLimited(response.body, 30_000, true);
+      const text = new TextDecoder().decode(bytes ?? new Uint8Array());
+      attempts.push({
+        agent: agent.slice(0, 24),
+        status: response.status,
+        og: text.includes("og:image"),
+        challenge: text.includes("Just a moment"),
+      });
+    } catch (error) {
+      attempts.push({
+        agent: agent.slice(0, 24),
+        error: error instanceof Error ? error.message : "failed",
+      });
     }
-    return {
-      status: response.status,
-      link,
-      headStatus: head.status,
-      headLink,
-      apiStatus,
-      apiHash,
-    };
-  } catch (error) {
-    return { error: error instanceof Error ? error.message : "failed" };
   }
+  return { attempts };
 }
 
 export async function fetchPreviewImage(pageUrl: URL) {

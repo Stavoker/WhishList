@@ -1,5 +1,7 @@
 import { inspectPage, loadProductPhoto, normalizePublicUrl } from "@/lib/preview";
 
+export const preferredRegion = "fra1";
+
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
   if (searchParams.get("debug") === "1") {
