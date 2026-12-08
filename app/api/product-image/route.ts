@@ -1,16 +1,7 @@
-import { inspectPage, loadProductPhoto, normalizePublicUrl } from "@/lib/preview";
-
-export const preferredRegion = "fra1";
+import { loadProductPhoto, normalizePublicUrl } from "@/lib/preview";
 
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  if (searchParams.get("debug") === "1") {
-    const page = normalizePublicUrl(searchParams.get("page") ?? "");
-    if (!page) return Response.json({ error: "bad url" }, { status: 400 });
-    return Response.json(await inspectPage(page), {
-      headers: { "Cache-Control": "no-store" },
-    });
-  }
   const sources = [searchParams.get("src"), searchParams.get("page")]
     .filter((value): value is string => Boolean(value))
     .map((value) => normalizePublicUrl(value))

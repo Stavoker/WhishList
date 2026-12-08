@@ -314,6 +314,20 @@ async function fetchResource(
 
 type Job = { url: URL; referer?: string };
 
+function translateMirror(page: URL) {
+  const host = page.hostname.toLowerCase();
+  if (host === "translate.goog" || host.endsWith(".translate.goog")) return null;
+  if (/\.(avif|bmp|gif|jpe?g|png|webp|svg)$/i.test(page.pathname)) return null;
+
+  const dashed = host.replace(/-/g, "--").replace(/\./g, "-");
+  const mirror = new URL(page.pathname + page.search, `https://${dashed}.translate.goog`);
+  mirror.searchParams.set("_x_tr_sl", "auto");
+  mirror.searchParams.set("_x_tr_tl", "en");
+  mirror.searchParams.set("_x_tr_hl", "en");
+  if (mirror.toString().length > 2000) return null;
+  return mirror;
+}
+
 function wortenSku(page: URL) {
   const host = page.hostname.toLowerCase().replace(/^www\./, "");
   if (host !== "worten.pt") return null;
@@ -366,6 +380,15 @@ export async function loadProductPhoto(sources: URL[]) {
     }
   }
 
+  for (const source of sources) {
+    const mirror = translateMirror(source);
+    if (!mirror) continue;
+    const key = mirror.toString();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    queue.push({ url: mirror });
+  }
+
   for (let hop = 0; hop < 4 && queue.length > 0; hop += 1) {
     const current = queue.shift();
     if (!current) break;
@@ -384,47 +407,16 @@ export async function loadProductPhoto(sources: URL[]) {
   return null;
 }
 
-const PREVIEW_AGENTS = [
-  USER_AGENT,
-  "facebookexternalhit/1.1 (+http://www.facebook.com/externalhit_uatext.php)",
-  "Twitterbot/1.0",
-  "WhatsApp/2.23.20.0",
-];
-
-export async function inspectPage(pageUrl: URL) {
-  const attempts = [];
-  for (const agent of PREVIEW_AGENTS) {
-    try {
-      const response = await networkFetch(pageUrl, {
-        redirect: "follow",
-        signal: AbortSignal.timeout(7000),
-        headers: {
-          Accept: "text/html,application/xhtml+xml",
-          "Accept-Encoding": "identity",
-          "User-Agent": agent,
-        },
-      });
-      const bytes = await readLimited(response.body, 30_000, true);
-      const text = new TextDecoder().decode(bytes ?? new Uint8Array());
-      attempts.push({
-        agent: agent.slice(0, 24),
-        status: response.status,
-        og: text.includes("og:image"),
-        challenge: text.includes("Just a moment"),
-      });
-    } catch (error) {
-      attempts.push({
-        agent: agent.slice(0, 24),
-        error: error instanceof Error ? error.message : "failed",
-      });
-    }
-  }
-  return { attempts };
+async function firstImageUrl(page: URL) {
+  const found = await fetchResource(page);
+  if (!found) return null;
+  if (found.kind === "image") return page.toString();
+  return found.images[0]?.toString() ?? null;
 }
 
 export async function fetchPreviewImage(pageUrl: URL) {
-  const photoSource = await fetchResource(pageUrl);
-  if (!photoSource) return null;
-  if (photoSource.kind === "image") return pageUrl.toString();
-  return photoSource.images[0]?.toString() ?? null;
+  const direct = await firstImageUrl(pageUrl);
+  if (direct) return direct;
+  const mirror = translateMirror(pageUrl);
+  return mirror ? firstImageUrl(mirror) : null;
 }
