@@ -4,31 +4,31 @@ import Link from "next/link";
 import { useCopy } from "@/components/locale-provider";
 import { isGiftSeason } from "@/lib/gift";
 
-const FLAKES = Array.from({ length: 22 }, (_, index) => ({
-  left: `${(index * 47) % 100}%`,
-  size: 8 + (index % 5) * 3,
-  duration: `${12 + (index % 8)}s`,
-  delay: `${-((index * 1.4) % 12)}s`,
-  drift: `${(index % 2 === 0 ? 1 : -1) * (14 + (index % 5) * 8)}px`,
-  opacity: 0.4 + (index % 5) * 0.12,
+const FLAKES = Array.from({ length: 36 }, (_, index) => ({
+  left: `${(index * 29 + (index % 3) * 7) % 100}%`,
+  size: 7 + (index % 5) * 2,
+  duration: `${24 + (index % 10) * 1.8}s`,
+  delay: `${-((index * 1.7) % 28)}s`,
+  drift: `${(index % 2 === 0 ? 1 : -1) * (8 + (index % 4) * 5)}px`,
+  opacity: 0.32 + (index % 5) * 0.1,
 }));
 
 function Snow() {
   return (
     <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-      {FLAKES.map((flake) => (
+      {FLAKES.map((flake, index) => (
         <svg
-          key={`${flake.left}-${flake.delay}`}
+          key={index}
           className="snowflake"
           viewBox="0 0 24 24"
           style={{
             left: flake.left,
             width: flake.size,
             height: flake.size,
-            opacity: flake.opacity,
             animationDuration: flake.duration,
             animationDelay: flake.delay,
             ["--snow-drift" as string]: flake.drift,
+            ["--snow-opacity" as string]: flake.opacity,
           }}
         >
           <path

@@ -115,18 +115,36 @@
     position: absolute;
     top: -12%;
     color: #fff;
+    opacity: var(--snow-opacity, 0.6);
     animation-name: snow-fall;
     animation-timing-function: linear;
     animation-iteration-count: infinite;
   }
 
   @keyframes snow-fall {
-    from {
+    0% {
+      opacity: 0;
       transform: translate3d(0, 0, 0);
     }
 
-    to {
-      transform: translate3d(var(--snow-drift), 80vh, 0);
+    14% {
+      opacity: var(--snow-opacity, 0.6);
+      transform: translate3d(var(--snow-drift), 16vh, 0);
+    }
+
+    50% {
+      opacity: var(--snow-opacity, 0.6);
+      transform: translate3d(calc(var(--snow-drift) * -0.35), 52vh, 0);
+    }
+
+    86% {
+      opacity: var(--snow-opacity, 0.6);
+      transform: translate3d(var(--snow-drift), 86vh, 0);
+    }
+
+    100% {
+      opacity: 0;
+      transform: translate3d(0, 104vh, 0);
     }
   }
 
