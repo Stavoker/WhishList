@@ -226,6 +226,7 @@ async function fetchResource(
           Accept: imageRequest
             ? "image/avif,image/webp,image/apng,image/*,*/*;q=0.8"
             : "text/html,application/xhtml+xml,image/avif,image/webp,image/*;q=0.8",
+          "Accept-Encoding": "identity",
           "Accept-Language": "uk-UA,uk;q=0.9,en;q=0.8",
           "User-Agent": USER_AGENT,
           ...(referer ? { Referer: referer } : {}),
@@ -303,6 +304,32 @@ export async function loadProductPhoto(sources: URL[]) {
   }
 
   return null;
+}
+
+export async function inspectPage(pageUrl: URL) {
+  try {
+    const response = await networkFetch(pageUrl, {
+      redirect: "manual",
+      signal: AbortSignal.timeout(7000),
+      headers: {
+        Accept: "text/html",
+        "Accept-Encoding": "identity",
+        "User-Agent": USER_AGENT,
+      },
+    });
+    const bytes = await readLimited(response.body, 20_000, true);
+    const head = new TextDecoder().decode(bytes ?? new Uint8Array());
+    return {
+      status: response.status,
+      type: response.headers.get("content-type") ?? "",
+      location: response.headers.get("location") ?? "",
+      encoding: response.headers.get("content-encoding") ?? "",
+      length: bytes?.byteLength ?? 0,
+      head: head.slice(0, 180),
+    };
+  } catch (error) {
+    return { error: error instanceof Error ? error.message : "failed" };
+  }
 }
 
 export async function fetchPreviewImage(pageUrl: URL) {
