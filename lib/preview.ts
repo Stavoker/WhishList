@@ -151,6 +151,20 @@ function resolveImageCandidate(raw: string, base: URL) {
   }
 }
 
+function headerImages(header: string | null, base: URL) {
+  if (!header) return [];
+  const images: URL[] = [];
+  for (const part of header.split(/,(?=\s*<)/)) {
+    const target = part.match(/<([^>]+)>/)?.[1];
+    if (!target) continue;
+    const kind = `${part.match(/\brel="([^"]*)"/i)?.[1] ?? ""} ${part.match(/\bas="([^"]*)"/i)?.[1] ?? ""}`;
+    if (!kind.toLowerCase().includes("image")) continue;
+    const image = resolveImageCandidate(target, base);
+    if (image) images.push(image);
+  }
+  return images;
+}
+
 function discoverImages(html: string, base: URL) {
   const raw = [metaImage(html), ...jsonLdImages(html)].filter(Boolean);
   const images: URL[] = [];
@@ -233,6 +247,8 @@ async function fetchResource(
         },
       });
 
+      const hinted = headerImages(response.headers.get("link"), current);
+
       if (response.status >= 300 && response.status < 400) {
         const location = response.headers.get("location");
         await response.body?.cancel().catch(() => undefined);
@@ -243,6 +259,24 @@ async function fetchResource(
 
       if (!response.ok || isPrivateHost(current.hostname)) {
         await response.body?.cancel().catch(() => undefined);
+        if (!imageRequest && hinted.length === 0) {
+          const head = await networkFetch(current, {
+            method: "HEAD",
+            redirect: "manual",
+            signal: AbortSignal.timeout(7000),
+            headers: {
+              Accept: "text/html",
+              "Accept-Encoding": "identity",
+              "User-Agent": USER_AGENT,
+            },
+          });
+          const fromHead = headerImages(head.headers.get("link"), current);
+          await head.body?.cancel().catch(() => undefined);
+          if (fromHead.length > 0) {
+            return { kind: "page", images: fromHead, page: current };
+          }
+        }
+        if (hinted.length > 0) return { kind: "page", images: hinted, page: current };
         return null;
       }
 
@@ -262,12 +296,14 @@ async function fetchResource(
 
       if (!type.includes("html")) {
         await response.body?.cancel().catch(() => undefined);
+        if (hinted.length > 0) return { kind: "page", images: hinted, page: current };
         return null;
       }
 
       const bytes = await readLimited(response.body, MAX_HTML_CHARS, true);
       const html = new TextDecoder().decode(bytes ?? new Uint8Array());
-      return { kind: "page", images: discoverImages(html, current), page: current };
+      const images = [...discoverImages(html, current), ...hinted];
+      return { kind: "page", images, page: current };
     }
 
     return null;
@@ -317,15 +353,25 @@ export async function inspectPage(pageUrl: URL) {
         "User-Agent": USER_AGENT,
       },
     });
-    const bytes = await readLimited(response.body, 20_000, true);
-    const head = new TextDecoder().decode(bytes ?? new Uint8Array());
+    const link = response.headers.get("link") ?? "";
+    await response.body?.cancel().catch(() => undefined);
+    const head = await networkFetch(pageUrl, {
+      method: "HEAD",
+      redirect: "manual",
+      signal: AbortSignal.timeout(7000),
+      headers: {
+        Accept: "text/html",
+        "Accept-Encoding": "identity",
+        "User-Agent": USER_AGENT,
+      },
+    });
+    const headLink = head.headers.get("link") ?? "";
+    await head.body?.cancel().catch(() => undefined);
     return {
       status: response.status,
-      type: response.headers.get("content-type") ?? "",
-      location: response.headers.get("location") ?? "",
-      encoding: response.headers.get("content-encoding") ?? "",
-      length: bytes?.byteLength ?? 0,
-      head: head.slice(0, 180),
+      link,
+      headStatus: head.status,
+      headLink,
     };
   } catch (error) {
     return { error: error instanceof Error ? error.message : "failed" };
