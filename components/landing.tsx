@@ -73,19 +73,19 @@ export function Landing() {
       index: "01",
       title: text.chapterAccount,
       body: text.chapterAccountText,
-      image: "/chapters/account.jpg",
+      image: "/chapters/account-vivid.jpg",
     },
     {
       index: "02",
       title: text.chapterCouple,
       body: text.chapterCoupleText,
-      image: "/chapters/couple.jpg",
+      image: "/chapters/couple-vivid.jpg",
     },
     {
       index: "03",
       title: text.chapterWish,
       body: text.chapterWishText,
-      image: "/chapters/wish.jpg",
+      image: "/chapters/wish-vivid.jpg",
     },
   ];
 
