@@ -314,6 +314,39 @@ async function fetchResource(
 
 type Job = { url: URL; referer?: string };
 
+function wortenSku(page: URL) {
+  const host = page.hostname.toLowerCase().replace(/^www\./, "");
+  if (host !== "worten.pt") return null;
+  return page.pathname.match(/-(\d{5,12})\/?$/)?.[1] ?? null;
+}
+
+async function shopImages(page: URL) {
+  const sku = wortenSku(page);
+  if (!sku) return [];
+  try {
+    const api = new URL("https://www.worten.pt/worten-api/products/details");
+    api.searchParams.set("id", sku);
+    api.searchParams.set("ref", "sku");
+    const response = await networkFetch(api, {
+      redirect: "follow",
+      signal: AbortSignal.timeout(7000),
+      headers: {
+        Accept: "application/json",
+        "Accept-Encoding": "identity",
+        "User-Agent": USER_AGENT,
+      },
+    });
+    const bytes = await readLimited(response.body, 200_000, true);
+    const json = new TextDecoder().decode(bytes ?? new Uint8Array());
+    const hash = json.match(/"default"\s*:\s*"([a-f0-9]{40})"/)?.[1];
+    if (!hash) return [];
+    const image = resolveImageCandidate(`https://www.worten.pt/i/${hash}`, page);
+    return image ? [image] : [];
+  } catch {
+    return [];
+  }
+}
+
 export async function loadProductPhoto(sources: URL[]) {
   const seen = new Set<string>();
   const queue: Job[] = [];
@@ -322,6 +355,15 @@ export async function loadProductPhoto(sources: URL[]) {
     if (seen.has(key)) continue;
     seen.add(key);
     queue.push({ url: source });
+  }
+
+  for (const source of sources) {
+    for (const image of await shopImages(source)) {
+      const key = image.toString();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      queue.unshift({ url: image, referer: source.toString() });
+    }
   }
 
   for (let hop = 0; hop < 4 && queue.length > 0; hop += 1) {
@@ -367,11 +409,31 @@ export async function inspectPage(pageUrl: URL) {
     });
     const headLink = head.headers.get("link") ?? "";
     await head.body?.cancel().catch(() => undefined);
+    const sku = wortenSku(pageUrl);
+    let apiStatus = 0;
+    let apiHash = "";
+    if (sku) {
+      const api = new URL("https://www.worten.pt/worten-api/products/details");
+      api.searchParams.set("id", sku);
+      api.searchParams.set("ref", "sku");
+      const details = await networkFetch(api, {
+        redirect: "follow",
+        signal: AbortSignal.timeout(7000),
+        headers: { Accept: "application/json", "User-Agent": USER_AGENT },
+      });
+      apiStatus = details.status;
+      const body = new TextDecoder().decode(
+        (await readLimited(details.body, 20_000, true)) ?? new Uint8Array(),
+      );
+      apiHash = body.match(/"default"\s*:\s*"([a-f0-9]{40})"/)?.[1] ?? "";
+    }
     return {
       status: response.status,
       link,
       headStatus: head.status,
       headLink,
+      apiStatus,
+      apiHash,
     };
   } catch (error) {
     return { error: error instanceof Error ? error.message : "failed" };
