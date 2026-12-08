@@ -10,11 +10,11 @@ import { createClient } from "@/lib/supabase/client";
 export function AuthForm({
   mode,
   nextPath,
-  notice,
+  linkError = false,
 }: {
   mode: "login" | "signup";
   nextPath: string;
-  notice?: string;
+  linkError?: boolean;
 }) {
   const text = useCopy();
   const router = useRouter();
@@ -106,9 +106,9 @@ export function AuthForm({
       <p className="mt-4 text-[13px] font-light leading-6 text-[#555555]">
         {mode === "login" ? text.loginLead : text.signupLead}
       </p>
-      {notice ? (
+      {linkError ? (
         <p className="mt-6 text-[13px] font-light leading-6" role="status">
-          {notice}
+          {text.invalidLink}
         </p>
       ) : null}
       <form

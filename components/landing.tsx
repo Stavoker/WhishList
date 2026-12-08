@@ -1,9 +1,50 @@
-import Link from "next/link";
-import { copy } from "@/lib/i18n";
-import { getLocale } from "@/lib/locale";
+"use client";
 
-export async function Landing() {
-  const text = copy(await getLocale());
+import Link from "next/link";
+import { useCopy } from "@/components/locale-provider";
+
+const FLAKES = Array.from({ length: 22 }, (_, index) => ({
+  left: `${(index * 47) % 100}%`,
+  size: 8 + (index % 5) * 3,
+  duration: `${12 + (index % 8)}s`,
+  delay: `${-((index * 1.4) % 12)}s`,
+  drift: `${(index % 2 === 0 ? 1 : -1) * (14 + (index % 5) * 8)}px`,
+  opacity: 0.4 + (index % 5) * 0.12,
+}));
+
+function Snow() {
+  return (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+      {FLAKES.map((flake) => (
+        <svg
+          key={`${flake.left}-${flake.delay}`}
+          className="snowflake"
+          viewBox="0 0 24 24"
+          style={{
+            left: flake.left,
+            width: flake.size,
+            height: flake.size,
+            opacity: flake.opacity,
+            animationDuration: flake.duration,
+            animationDelay: flake.delay,
+            ["--snow-drift" as string]: flake.drift,
+          }}
+        >
+          <path
+            d="M12 1.5v21M4.2 4.2l15.6 15.6M1.5 12h21M4.2 19.8l15.6-15.6M12 4.5l-2 2.2M12 4.5l2 2.2M12 19.5l-2-2.2M12 19.5l2-2.2M4.5 12l2.2-2M4.5 12l2.2 2M19.5 12l-2.2-2M19.5 12l-2.2 2"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+          />
+        </svg>
+      ))}
+    </div>
+  );
+}
+
+export function Landing() {
+  const text = useCopy();
   const chapters = [
     { index: "01", title: text.chapterAccount, body: text.chapterAccountText },
     { index: "02", title: text.chapterCouple, body: text.chapterCoupleText },
@@ -12,22 +53,25 @@ export async function Landing() {
 
   return (
     <>
-      <section className="page-wrap flex flex-col items-center px-6 py-20 text-center md:py-28">
-        <p className="micro text-[#757575]">{text.newCollection}</p>
-        <h1 className="mt-4 font-display text-7xl italic leading-none md:text-8xl">
-          Wish
-        </h1>
-        <p className="mt-6 text-[15px] font-light">{text.headline}</p>
-        <p className="mt-3 max-w-sm text-[13px] font-light leading-6 text-[#555555]">
-          {text.lead}
-        </p>
-        <div className="mt-10 flex w-full max-w-sm flex-col gap-3 sm:max-w-none sm:flex-row sm:justify-center">
-          <Link href="/signup" className="btn-primary">
-            {text.createAccount}
-          </Link>
-          <Link href="/login" className="btn-secondary">
-            {text.signIn}
-          </Link>
+      <section className="relative overflow-hidden bg-[#c8102e] text-white">
+        <Snow />
+        <div className="page-wrap relative flex flex-col items-center py-20 text-center md:py-28">
+          <p className="micro text-white/75">{text.newCollection}</p>
+          <h1 className="mt-4 font-display text-7xl italic leading-none md:text-8xl">
+            Wish
+          </h1>
+          <p className="mt-6 text-[15px] font-light">{text.headline}</p>
+          <p className="mt-3 max-w-sm text-[13px] font-light leading-6 text-white/80">
+            {text.lead}
+          </p>
+          <div className="mt-10 flex w-full max-w-sm flex-col gap-3 sm:max-w-none sm:flex-row sm:justify-center">
+            <Link href="/signup" className="btn-primary">
+              {text.createAccount}
+            </Link>
+            <Link href="/login" className="btn-secondary">
+              {text.signIn}
+            </Link>
+          </div>
         </div>
       </section>
       <section className="grid grid-cols-1 gap-3 px-3 pb-16 md:grid-cols-3 md:px-5">

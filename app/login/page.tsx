@@ -17,17 +17,12 @@ export default async function LoginPage({
 }) {
   const params = await searchParams;
   const nextPath = safeNext(params.next);
-  const text = copy(await getLocale());
   const result = await loadShop();
   if (result.status !== "guest") redirect(nextPath);
 
   return (
     <Shell signedIn={false}>
-      <AuthForm
-        mode="login"
-        nextPath={nextPath}
-        notice={params.error === "link" ? text.invalidLink : undefined}
-      />
+      <AuthForm mode="login" nextPath={nextPath} linkError={params.error === "link"} />
     </Shell>
   );
 }

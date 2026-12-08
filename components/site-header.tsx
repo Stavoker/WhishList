@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { useCopy, useLocale } from "@/components/locale-provider";
+import { useCopy, useLocale, useSetLocale } from "@/components/locale-provider";
 import { BrandMark } from "@/components/brand-mark";
-import { localeCookie, type Locale } from "@/lib/i18n";
+import { type Locale } from "@/lib/i18n";
 import { createClient } from "@/lib/supabase/client";
 
 const localeOptions: { id: Locale; label: string; name: string }[] = [
@@ -16,8 +16,8 @@ const localeOptions: { id: Locale; label: string; name: string }[] = [
 
 function LocaleSwitch({ tone = "dark" }: { tone?: "dark" | "light" }) {
   const locale = useLocale();
+  const setLocale = useSetLocale();
   const text = useCopy();
-  const router = useRouter();
 
   return (
     <div className="flex items-center gap-3" role="group" aria-label={text.language}>
@@ -40,8 +40,7 @@ function LocaleSwitch({ tone = "dark" }: { tone?: "dark" | "light" }) {
             aria-label={option.name}
             onClick={() => {
               if (active) return;
-              document.cookie = localeCookie(option.id);
-              router.refresh();
+              setLocale(option.id);
             }}
           >
             {option.label}

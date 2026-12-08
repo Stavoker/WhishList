@@ -39,6 +39,13 @@
   a {
     font-weight: inherit;
   }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  summary,
+  label[for] {
+    cursor: pointer;
+  }
 }
 
 @layer components {
@@ -68,5 +75,64 @@
 
   .page-wrap {
     @apply px-5 md:px-8 xl:px-28;
+  }
+
+  .gift-photo {
+    opacity: 0;
+  }
+
+  .gift-wrap,
+  .gift-photo {
+    transition: opacity 280ms ease;
+  }
+
+  .gift-card:focus-visible .gift-wrap {
+    opacity: 0;
+  }
+
+  .gift-card:focus-visible .gift-photo {
+    opacity: 1;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .gift-card:hover .gift-wrap {
+      opacity: 0;
+    }
+
+    .gift-card:hover .gift-photo {
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .gift-wrap,
+    .gift-photo {
+      transition: none;
+    }
+  }
+
+  .snowflake {
+    position: absolute;
+    top: -12%;
+    color: #fff;
+    animation-name: snow-fall;
+    animation-timing-function: linear;
+    animation-iteration-count: infinite;
+  }
+
+  @keyframes snow-fall {
+    from {
+      transform: translate3d(0, 0, 0);
+    }
+
+    to {
+      transform: translate3d(var(--snow-drift), 80vh, 0);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .snowflake {
+      display: none;
+    }
   }
 }

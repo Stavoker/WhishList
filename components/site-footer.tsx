@@ -1,10 +1,11 @@
+"use client";
+
 import Link from "next/link";
 import { BrandMark } from "@/components/brand-mark";
-import { copy } from "@/lib/i18n";
-import { getLocale } from "@/lib/locale";
+import { useCopy } from "@/components/locale-provider";
 
-export async function SiteFooter({ signedIn }: { signedIn: boolean }) {
-  const text = copy(await getLocale());
+export function SiteFooter({ signedIn }: { signedIn: boolean }) {
+  const text = useCopy();
   return (
     <footer className="mt-auto bg-black text-white">
       <div className="page-wrap grid gap-10 py-12 md:grid-cols-3">

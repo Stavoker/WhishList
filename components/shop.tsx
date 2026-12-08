@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useCopy } from "@/components/locale-provider";
 import { deleteWish } from "@/lib/actions";
+import { giftWrap, isGiftSeason } from "@/lib/gift";
 import { hostLabel } from "@/lib/format";
 import type { ShopData, Wish } from "@/lib/types";
 import { AddOverlay } from "@/components/add-overlay";
@@ -27,11 +28,22 @@ function WishCard({
   onDelete: () => void;
 }) {
   const text = useCopy();
+  const photoRef = useRef<HTMLImageElement>(null);
   const [failed, setFailed] = useState(false);
+  const [ready, setReady] = useState(false);
+  const gift = isGiftSeason();
+  const reveal = gift && ready && !failed;
   const initial = item.name.trim().charAt(0).toUpperCase() || "W";
   const photo = new URLSearchParams();
   if (item.imageUrl) photo.set("src", item.imageUrl);
   photo.set("page", item.url);
+
+  useEffect(() => {
+    const node = photoRef.current;
+    if (!node?.complete) return;
+    if (node.naturalWidth > 0) setReady(true);
+    else setFailed(true);
+  }, []);
 
   return (
     <article>
@@ -39,20 +51,33 @@ function WishCard({
         href={item.url}
         target="_blank"
         rel="noreferrer"
-        className="relative block aspect-[3/4] bg-[#f2f2f2]"
+        className={`relative block aspect-[3/4] overflow-hidden bg-[#f2f2f2]${
+          reveal ? " gift-card" : ""
+        }`}
         aria-label={item.name}
       >
         {failed ? null : (
           // Photos are proxied from shop pages, so the source is not a fixed remote host.
           // eslint-disable-next-line @next/next/no-img-element
           <img
+            ref={photoRef}
             src={`/api/product-image?${photo.toString()}`}
             alt={item.name}
-            className="absolute inset-0 h-full w-full object-cover"
+            className={`absolute inset-0 h-full w-full object-cover ${
+              gift ? "gift-photo" : ""
+            }`}
+            onLoad={() => setReady(true)}
             onError={() => setFailed(true)}
           />
         )}
-        {failed ? (
+        {gift ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={giftWrap(item.id)}
+            alt=""
+            className="gift-wrap pointer-events-none absolute inset-0 h-full w-full object-cover"
+          />
+        ) : failed ? (
           <span className="absolute inset-0 flex items-center justify-center font-display text-7xl italic">
             {initial}
           </span>
