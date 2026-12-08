@@ -6,11 +6,17 @@ import { isGiftSeason } from "@/lib/gift";
 
 const SNOW_COUNT = 42;
 
+function snowUnit(index: number, salt: number) {
+  return ((Math.imul(index + 1, salt) >>> 0) % 1000) / 1000;
+}
+
 const FLAKES = Array.from({ length: SNOW_COUNT }, (_, index) => ({
-  left: `${((index * 17) % SNOW_COUNT) * (100 / SNOW_COUNT)}%`,
+  left: `${3 + snowUnit(index, 2654435761) * 94}%`,
   size: 7 + (index % 5) * 2,
   delay: `${-(32 * index) / SNOW_COUNT}s`,
-  drift: `${(index % 2 === 0 ? 1 : -1) * (8 + (index % 4) * 5)}px`,
+  x1: `${(snowUnit(index, 1597334677) - 0.5) * 46}px`,
+  x2: `${(snowUnit(index, 3812015801) - 0.5) * 36}px`,
+  x3: `${(snowUnit(index, 2246822519) - 0.5) * 52}px`,
   opacity: 0.34 + (index % 5) * 0.1,
 }));
 
@@ -27,7 +33,9 @@ function Snow() {
             width: flake.size,
             height: flake.size,
             animationDelay: flake.delay,
-            ["--snow-drift" as string]: flake.drift,
+            ["--snow-x1" as string]: flake.x1,
+            ["--snow-x2" as string]: flake.x2,
+            ["--snow-x3" as string]: flake.x3,
             ["--snow-opacity" as string]: flake.opacity,
           }}
         >
