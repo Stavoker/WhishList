@@ -15,7 +15,7 @@ export async function GET(request: Request) {
   if (!photo) {
     return new Response(null, {
       status: 404,
-      headers: { "Cache-Control": "public, max-age=300" },
+      headers: { "Cache-Control": "no-store" },
     });
   }
 

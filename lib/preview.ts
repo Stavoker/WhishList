@@ -1,7 +1,7 @@
 import { fetch as networkFetch } from "undici";
 
 const MAX_IMAGE_BYTES = 4_000_000;
-const MAX_HTML_CHARS = 250_000;
+const MAX_HTML_CHARS = 2_000_000;
 
 const USER_AGENT =
   "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36";
