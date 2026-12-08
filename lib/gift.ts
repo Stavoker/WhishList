@@ -3,6 +3,11 @@ const WRAPS = [
   "/wraps/green-red.jpg",
   "/wraps/red-red.jpg",
   "/wraps/green-white.jpg",
+  "/wraps/cream-red.jpg",
+  "/wraps/white-red.jpg",
+  "/wraps/red-cream.jpg",
+  "/wraps/cream-white.jpg",
+  "/wraps/emerald-gold.jpg",
 ] as const;
 
 export function isGiftSeason(date = new Date()) {

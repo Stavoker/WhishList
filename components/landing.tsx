@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useCopy } from "@/components/locale-provider";
+import { isGiftSeason } from "@/lib/gift";
 
 const FLAKES = Array.from({ length: 22 }, (_, index) => ({
   left: `${(index * 47) % 100}%`,
@@ -45,6 +46,7 @@ function Snow() {
 
 export function Landing() {
   const text = useCopy();
+  const gift = isGiftSeason();
   const chapters = [
     { index: "01", title: text.chapterAccount, body: text.chapterAccountText },
     { index: "02", title: text.chapterCouple, body: text.chapterCoupleText },
@@ -53,15 +55,33 @@ export function Landing() {
 
   return (
     <>
-      <section className="relative overflow-hidden bg-[#c8102e] text-white">
-        <Snow />
-        <div className="page-wrap relative flex flex-col items-center py-20 text-center md:py-28">
-          <p className="micro text-white/75">{text.newCollection}</p>
+      <section
+        className={
+          gift
+            ? "relative overflow-hidden bg-[#c8102e] text-white"
+            : "page-wrap flex flex-col items-center px-6 py-20 text-center md:py-28"
+        }
+      >
+        {gift ? <Snow /> : null}
+        <div
+          className={
+            gift
+              ? "page-wrap relative flex flex-col items-center py-20 text-center md:py-28"
+              : "contents"
+          }
+        >
+          <p className={`micro ${gift ? "text-white/75" : "text-[#757575]"}`}>
+            {text.newCollection}
+          </p>
           <h1 className="mt-4 font-display text-7xl italic leading-none md:text-8xl">
             Wish
           </h1>
           <p className="mt-6 text-[15px] font-light">{text.headline}</p>
-          <p className="mt-3 max-w-sm text-[13px] font-light leading-6 text-white/80">
+          <p
+            className={`mt-3 max-w-sm text-[13px] font-light leading-6 ${
+              gift ? "text-white/80" : "text-[#555555]"
+            }`}
+          >
             {text.lead}
           </p>
           <div className="mt-10 flex w-full max-w-sm flex-col gap-3 sm:max-w-none sm:flex-row sm:justify-center">
