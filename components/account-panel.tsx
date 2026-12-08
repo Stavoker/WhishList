@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useActionState, useState, useTransition } from "react";
+import { useCopy } from "@/components/locale-provider";
 import {
   createCouple,
   deleteAccount,
@@ -12,6 +13,7 @@ import {
 import type { ShopData } from "@/lib/types";
 
 export function AccountPanel({ data }: { data: ShopData }) {
+  const text = useCopy();
   const router = useRouter();
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -52,7 +54,7 @@ export function AccountPanel({ data }: { data: ShopData }) {
 
   return (
     <div className="page-wrap mx-auto flex w-full max-w-md flex-col py-16">
-      <h1 className="font-display text-5xl italic">Акаунт</h1>
+      <h1 className="font-display text-5xl italic">{text.account}</h1>
       <p className="mt-4 text-[13px] font-light text-[#555555]">{data.email}</p>
 
       <form
@@ -61,11 +63,11 @@ export function AccountPanel({ data }: { data: ShopData }) {
         onSubmit={(event) => {
           event.preventDefault();
           const formData = new FormData(event.currentTarget);
-          run(() => updateDisplayName(formData), "Ім’я збережено");
+          run(() => updateDisplayName(formData), text.savedName);
         }}
       >
         <label className="field-label" htmlFor="display-name">
-          Ім’я
+          {text.displayName}
         </label>
         <input
           id="display-name"
@@ -76,30 +78,30 @@ export function AccountPanel({ data }: { data: ShopData }) {
           className="field-input"
         />
         <button type="submit" className="btn-secondary mt-4" disabled={pending}>
-          Зберегти
+          {text.save}
         </button>
       </form>
 
       <section className="mt-14 border-t border-[#e5e5e5] pt-10">
-        <h2 className="text-[13px] font-light uppercase">Пара</h2>
+        <h2 className="text-[13px] font-light uppercase">{text.couple}</h2>
         {data.partner ? (
           <p className="mt-4 text-[15px] font-light">
-            Разом з {data.partner.displayName}
+            {text.togetherWith(data.partner.displayName)}
           </p>
         ) : (
           <p className="mt-4 text-[13px] font-light leading-6 text-[#555555]">
-            Створіть код і надішліть його партнеру — або введіть код, який отримали.
+            {text.coupleHint}
           </p>
         )}
 
         {data.inviteCode ? (
           <div className="mt-8">
-            <p className="micro text-[#757575]">Код запрошення</p>
+            <p className="micro text-[#757575]">{text.inviteCode}</p>
             <p className="mt-3 text-[28px] font-light tracking-[0.28em]">
               {data.inviteCode}
             </p>
             <button type="button" className="micro mt-4 cursor-pointer underline" onClick={copyCode}>
-              {copied ? "Скопійовано" : "Копіювати"}
+              {copied ? text.copied : text.copy}
             </button>
           </div>
         ) : (
@@ -110,7 +112,7 @@ export function AccountPanel({ data }: { data: ShopData }) {
               disabled={pending}
               onClick={() => run(createCouple)}
             >
-              Створити код
+              {text.createCode}
             </button>
             <form
               className="flex flex-col"
@@ -121,7 +123,7 @@ export function AccountPanel({ data }: { data: ShopData }) {
               }}
             >
               <label className="field-label" htmlFor="invite-code">
-                Код партнера
+                {text.partnerCode}
               </label>
               <input
                 id="invite-code"
@@ -131,11 +133,11 @@ export function AccountPanel({ data }: { data: ShopData }) {
                 maxLength={8}
                 autoCapitalize="characters"
                 spellCheck={false}
-                placeholder="8 символів"
+                placeholder={text.eightChars}
                 className="field-input tracking-[0.2em]"
               />
               <button type="submit" className="btn-secondary mt-4" disabled={pending}>
-                Приєднатися
+                {text.join}
               </button>
             </form>
           </div>
@@ -146,7 +148,7 @@ export function AccountPanel({ data }: { data: ShopData }) {
             {confirmLeave ? (
               <div className="flex flex-col gap-3">
                 <p className="text-[13px] font-light leading-6">
-                  Ви вийдете з пари. Бажання залишаться у вашому списку.
+                  {text.leaveWarning}
                 </p>
                 <button
                   type="button"
@@ -154,14 +156,14 @@ export function AccountPanel({ data }: { data: ShopData }) {
                   disabled={pending}
                   onClick={() => run(leaveCouple)}
                 >
-                  Покинути
+                  {text.leave}
                 </button>
                 <button
                   type="button"
                   className="btn-secondary"
                   onClick={() => setConfirmLeave(false)}
                 >
-                  Скасувати
+                  {text.cancel}
                 </button>
               </div>
             ) : (
@@ -170,7 +172,7 @@ export function AccountPanel({ data }: { data: ShopData }) {
                 className="micro cursor-pointer underline"
                 onClick={() => setConfirmLeave(true)}
               >
-                Покинути пару
+                {text.leaveCouple}
               </button>
             )}
           </div>
@@ -189,14 +191,14 @@ export function AccountPanel({ data }: { data: ShopData }) {
       ) : null}
 
       <section className="mt-14 border-t border-[#e5e5e5] pt-10">
-        <h2 className="text-[13px] font-light uppercase">Видалити акаунт</h2>
+        <h2 className="text-[13px] font-light uppercase">{text.deleteAccount}</h2>
         <p className="mt-4 text-[13px] font-light leading-6 text-[#555555]">
-          Зникнуть профіль, код пари і всі ваші бажання.
+          {text.deleteWarning}
         </p>
         {confirmDelete ? (
           <form action={deleteAction} className="mt-6 flex flex-col gap-3">
             <p className="text-[13px] font-light leading-6">
-              Цю дію не можна скасувати.
+              {text.cannotUndo}
             </p>
             {deleteState?.error ? (
               <p className="text-[12px] font-light text-[#e90d01]" role="alert">
@@ -204,14 +206,14 @@ export function AccountPanel({ data }: { data: ShopData }) {
               </p>
             ) : null}
             <button type="submit" className="btn-primary" disabled={deletePending}>
-              {deletePending ? "Видаляємо" : "Видалити назавжди"}
+              {deletePending ? text.deleting : text.deleteForever}
             </button>
             <button
               type="button"
               className="btn-secondary"
               onClick={() => setConfirmDelete(false)}
             >
-              Скасувати
+              {text.cancel}
             </button>
           </form>
         ) : (
@@ -220,7 +222,7 @@ export function AccountPanel({ data }: { data: ShopData }) {
             className="btn-secondary mt-6"
             onClick={() => setConfirmDelete(true)}
           >
-            Видалити акаунт
+            {text.deleteAccount}
           </button>
         )}
       </section>

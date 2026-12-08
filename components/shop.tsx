@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
+import { useCopy } from "@/components/locale-provider";
 import { deleteWish } from "@/lib/actions";
-import { hostLabel, itemsLabel } from "@/lib/format";
+import { hostLabel } from "@/lib/format";
 import type { ShopData, Wish } from "@/lib/types";
 import { AddOverlay } from "@/components/add-overlay";
 
@@ -25,9 +26,12 @@ function WishCard({
   onConfirm: () => void;
   onDelete: () => void;
 }) {
+  const text = useCopy();
   const [failed, setFailed] = useState(false);
   const initial = item.name.trim().charAt(0).toUpperCase() || "W";
-  const showImage = Boolean(item.imageUrl) && !failed;
+  const photo = new URLSearchParams();
+  if (item.imageUrl) photo.set("src", item.imageUrl);
+  photo.set("page", item.url);
 
   return (
     <article>
@@ -36,21 +40,23 @@ function WishCard({
         target="_blank"
         rel="noreferrer"
         className="relative block aspect-[3/4] bg-[#f2f2f2]"
+        aria-label={item.name}
       >
-        {showImage ? (
-          // Product photos come from arbitrary shops, so they cannot be listed in next/image.
+        {failed ? null : (
+          // Photos are proxied from shop pages, so the source is not a fixed remote host.
           // eslint-disable-next-line @next/next/no-img-element
           <img
-            src={item.imageUrl!}
+            src={`/api/product-image?${photo.toString()}`}
             alt={item.name}
             className="absolute inset-0 h-full w-full object-cover"
             onError={() => setFailed(true)}
           />
-        ) : (
+        )}
+        {failed ? (
           <span className="absolute inset-0 flex items-center justify-center font-display text-7xl italic">
             {initial}
           </span>
-        )}
+        ) : null}
       </a>
       <div className="mt-2 flex items-start justify-between gap-3">
         <a
@@ -73,7 +79,7 @@ function WishCard({
             className="micro cursor-pointer hover:underline"
             onClick={confirming ? onDelete : onConfirm}
           >
-            {confirming ? "Точно?" : "Видалити"}
+            {confirming ? text.confirmDelete : text.remove}
           </button>
         ) : null}
       </div>
@@ -82,6 +88,7 @@ function WishCard({
 }
 
 export function Shop({ data }: { data: ShopData }) {
+  const text = useCopy();
   const router = useRouter();
   const [filter, setFilter] = useState<Filter>("all");
   const [query, setQuery] = useState("");
@@ -109,9 +116,9 @@ export function Shop({ data }: { data: ShopData }) {
   });
 
   const filters: { id: Filter; label: string }[] = [
-    { id: "all", label: "Усе" },
-    { id: "mine", label: "Мої" },
-    { id: "partner", label: data.partner?.displayName ?? "Партнер" },
+    { id: "all", label: text.all },
+    { id: "mine", label: text.mine },
+    { id: "partner", label: data.partner?.displayName ?? text.partner },
   ];
 
   function remove(id: string) {
@@ -150,18 +157,18 @@ export function Shop({ data }: { data: ShopData }) {
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Пошук"
-            aria-label="Пошук"
+            placeholder={text.search}
+            aria-label={text.search}
             className="w-full border-b border-black bg-transparent py-1 text-[13px] font-light outline-none placeholder:text-[#757575] md:w-44"
           />
           <button type="button" className="nav-link shrink-0" onClick={() => setAdding(true)}>
-            Додати
+            {text.add}
           </button>
         </div>
       </div>
 
       <div className="page-wrap flex items-center justify-between py-4">
-        <p className="micro text-[#757575]">{itemsLabel(filtered.length)}</p>
+        <p className="micro text-[#757575]">{text.items(filtered.length)}</p>
         {error ? (
           <p className="text-[12px] font-light text-[#e90d01]" role="alert">
             {error}
@@ -172,18 +179,18 @@ export function Shop({ data }: { data: ShopData }) {
       {filtered.length === 0 ? (
         <div className="page-wrap flex flex-col items-center py-24 text-center">
           <h1 className="font-display text-5xl italic">
-            {data.items.length === 0 ? "Порожньо" : "Нічого"}
+            {data.items.length === 0 ? text.empty : text.nothing}
           </h1>
           <p className="mt-4 max-w-sm text-[13px] font-light leading-6 text-[#555555]">
             {filter === "partner" && !data.partner
-              ? "Партнера ще немає. Код запрошення лежить в акаунті."
+              ? text.noPartner
               : data.items.length === 0
-                ? "Додайте перше бажання — назву і посилання."
-                : "У цій добірці нічого немає."}
+                ? text.addFirst
+                : text.nothingHere}
           </p>
           {filter === "partner" && !data.partner ? (
             <Link href="/account" className="btn-primary mt-8">
-              Запросити
+              {text.invite}
             </Link>
           ) : (
             <button
@@ -191,7 +198,7 @@ export function Shop({ data }: { data: ShopData }) {
               className="btn-primary mt-8"
               onClick={() => setAdding(true)}
             >
-              Додати
+              {text.add}
             </button>
           )}
         </div>
@@ -201,7 +208,7 @@ export function Shop({ data }: { data: ShopData }) {
             <li key={item.id}>
               <WishCard
                 item={item}
-                owner={names.get(item.userId) ?? "Пара"}
+                owner={names.get(item.userId) ?? text.coupleFallback}
                 mine={item.userId === data.me.id}
                 confirming={confirmId === item.id}
                 onConfirm={() => setConfirmId(item.id)}
@@ -213,7 +220,7 @@ export function Shop({ data }: { data: ShopData }) {
       )}
       {pending ? (
         <p className="sr-only" role="status">
-          Оновлюємо вішліст
+          {text.updating}
         </p>
       ) : null}
       {adding ? <AddOverlay onClose={() => setAdding(false)} /> : null}

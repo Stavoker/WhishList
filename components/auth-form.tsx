@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useCopy } from "@/components/locale-provider";
 import { authErrorMessage } from "@/lib/errors";
 import { createClient } from "@/lib/supabase/client";
 
@@ -15,6 +16,7 @@ export function AuthForm({
   nextPath: string;
   notice?: string;
 }) {
+  const text = useCopy();
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -29,15 +31,15 @@ export function AuthForm({
       .trim();
 
     if (mode === "signup" && (name.length < 1 || name.length > 40)) {
-      setError("Ім’я має бути від 1 до 40 символів");
+      setError(text.nameLength);
       return;
     }
     if (!email.includes("@")) {
-      setError("Вкажіть справжню адресу пошти");
+      setError(text.realEmail);
       return;
     }
     if (password.length < 6) {
-      setError("Пароль має містити щонайменше 6 символів");
+      setError(text.passwordShort);
       return;
     }
 
@@ -55,11 +57,11 @@ export function AuthForm({
       });
       setPending(false);
       if (signError) {
-        setError(authErrorMessage(signError.message));
+        setError(authErrorMessage(signError.message, text));
         return;
       }
       if (data.user && data.user.identities && data.user.identities.length === 0) {
-        setError("Акаунт із цією поштою вже існує. Увійдіть.");
+        setError(text.accountExistsLogin);
         return;
       }
       if (!data.session) {
@@ -73,7 +75,7 @@ export function AuthForm({
       });
       setPending(false);
       if (signError) {
-        setError(authErrorMessage(signError.message));
+        setError(authErrorMessage(signError.message, text));
         return;
       }
     }
@@ -82,17 +84,17 @@ export function AuthForm({
     router.refresh();
   }
 
-  const title = mode === "login" ? "Увійти" : "Акаунт";
+  const title = mode === "login" ? text.signIn : text.account;
 
   if (sentTo) {
     return (
       <section className="mx-auto flex w-full max-w-md flex-col px-5 py-20">
-        <h1 className="font-display text-[40px] italic leading-none">Лист надіслано</h1>
+        <h1 className="font-display text-[40px] italic leading-none">{text.letterSent}</h1>
         <p className="mt-6 text-[13px] font-light leading-6 text-[#555555]">
-          Відкрийте {sentTo} і підтвердьте акаунт. Після цього можна увійти.
+          {text.letterBody(sentTo)}
         </p>
         <Link href="/login" className="btn-primary mt-8">
-          Увійти
+          {text.signIn}
         </Link>
       </section>
     );
@@ -102,9 +104,7 @@ export function AuthForm({
     <section className="mx-auto flex w-full max-w-md flex-col px-5 py-20">
       <h1 className="font-display text-[40px] italic leading-none">{title}</h1>
       <p className="mt-4 text-[13px] font-light leading-6 text-[#555555]">
-        {mode === "login"
-          ? "Увійдіть, щоб відкрити вішліст."
-          : "Ім’я бачить партнер. На пошту прийде лист для підтвердження."}
+        {mode === "login" ? text.loginLead : text.signupLead}
       </p>
       {notice ? (
         <p className="mt-6 text-[13px] font-light leading-6" role="status">
@@ -121,7 +121,7 @@ export function AuthForm({
         {mode === "signup" ? (
           <>
             <label className="field-label" htmlFor="name">
-              Ім’я
+              {text.displayName}
             </label>
             <input
               id="name"
@@ -134,7 +134,7 @@ export function AuthForm({
           </>
         ) : null}
         <label className={`field-label ${mode === "signup" ? "mt-6" : ""}`} htmlFor="email">
-          Пошта
+          {text.email}
         </label>
         <input
           id="email"
@@ -145,7 +145,7 @@ export function AuthForm({
           className="field-input"
         />
         <label className="field-label mt-6" htmlFor="password">
-          Пароль
+          {text.password}
         </label>
         <input
           id="password"
@@ -161,22 +161,22 @@ export function AuthForm({
           </p>
         ) : null}
         <button type="submit" className="btn-primary mt-8" disabled={pending}>
-          {pending ? "Зачекайте" : mode === "login" ? "Увійти" : "Створити акаунт"}
+          {pending ? text.wait : mode === "login" ? text.signIn : text.createAccount}
         </button>
       </form>
       <p className="mt-8 text-[13px] font-light">
         {mode === "login" ? (
           <>
-            Немає акаунта?{" "}
+            {text.noAccount}{" "}
             <Link href="/signup" className="underline">
-              Створити
+              {text.create}
             </Link>
           </>
         ) : (
           <>
-            Вже є акаунт?{" "}
+            {text.hasAccount}{" "}
             <Link href="/login" className="underline">
-              Увійти
+              {text.signIn}
             </Link>
           </>
         )}

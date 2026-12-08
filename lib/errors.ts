@@ -1,18 +1,21 @@
-const DATABASE_MESSAGES: Record<string, string> = {
-  already_paired: "Ви вже у парі",
-  invalid_code: "Невірний код",
-  couple_full: "До цього вішліста вже приєдналися двоє",
-  not_authenticated: "Потрібно увійти",
-  try_again: "Не вдалося. Спробуйте ще раз",
-};
+import type { Copy } from "@/lib/i18n";
+
+const DATABASE_KEYS = [
+  ["already_paired", "alreadyPaired"],
+  ["invalid_code", "invalidCode"],
+  ["couple_full", "coupleFull"],
+  ["not_authenticated", "signInRequired"],
+  ["try_again", "tryAgain"],
+] as const;
 
 export function messageFromError(
   error: { message?: string } | null,
   fallback: string,
+  text: Copy,
 ) {
   const message = error?.message ?? "";
-  for (const [key, value] of Object.entries(DATABASE_MESSAGES)) {
-    if (message.includes(key)) return value;
+  for (const [key, label] of DATABASE_KEYS) {
+    if (message.includes(key)) return text[label];
   }
   return fallback;
 }
@@ -31,30 +34,22 @@ export function isMissingSchema(error: { code?: string; message?: string } | nul
   );
 }
 
-export function authErrorMessage(message: string) {
+export function authErrorMessage(message: string, text: Copy) {
   const lower = message.toLowerCase();
-  if (lower.includes("invalid login")) return "Невірна пошта або пароль";
-  if (lower.includes("email not confirmed")) {
-    return "Спочатку підтвердьте пошту — лист уже має бути у скриньці";
-  }
-  if (lower.includes("user already registered")) {
-    return "Акаунт із цією поштою вже існує";
-  }
-  if (lower.includes("password")) {
-    return "Пароль має містити щонайменше 6 символів";
-  }
+  if (lower.includes("invalid login")) return text.invalidLogin;
+  if (lower.includes("email not confirmed")) return text.confirmEmail;
+  if (lower.includes("user already registered")) return text.accountExists;
+  if (lower.includes("password")) return text.passwordShort;
   if (
     lower.includes("unable to validate email") ||
     lower.includes("invalid email") ||
     (lower.includes("email") && lower.includes("invalid"))
   ) {
-    return "Вкажіть справжню адресу пошти";
+    return text.realEmail;
   }
   if (lower.includes("rate limit") || lower.includes("too many")) {
-    return "Забагато спроб. Спробуйте трохи згодом";
+    return text.rateLimit;
   }
-  if (lower.includes("redirect")) {
-    return "У Supabase додайте http://localhost:3000/** до Redirect URLs";
-  }
-  return "Не вдалося. Спробуйте ще раз";
+  if (lower.includes("redirect")) return text.redirectUrls;
+  return text.tryAgain;
 }

@@ -1,8 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { useCopy } from "@/components/locale-provider";
 
 export function SetupNotice({ sql }: { sql: string }) {
+  const text = useCopy();
   const [copied, setCopied] = useState(false);
 
   async function copy() {
@@ -12,11 +14,10 @@ export function SetupNotice({ sql }: { sql: string }) {
 
   return (
     <section className="page-wrap mx-auto flex max-w-xl flex-col py-20">
-      <p className="micro text-[#757575]">Один крок</p>
-      <h1 className="mt-3 font-display text-5xl italic">База</h1>
+      <p className="micro text-[#757575]">{text.oneStep}</p>
+      <h1 className="mt-3 font-display text-5xl italic">{text.database}</h1>
       <p className="mt-6 text-[13px] font-light leading-6 text-[#555555]">
-        Таблиці вішліста ще не створені. Відкрийте SQL Editor, вставте скрипт і
-        натисніть Run. Потім оновіть цю сторінку.
+        {text.setupText}
       </p>
       <div className="mt-8 flex flex-col gap-3 sm:flex-row">
         <a
@@ -28,7 +29,7 @@ export function SetupNotice({ sql }: { sql: string }) {
           SQL Editor
         </a>
         <button type="button" className="btn-secondary" onClick={copy}>
-          {copied ? "Скопійовано" : "Копіювати скрипт"}
+          {copied ? text.copied : text.copyScript}
         </button>
       </div>
     </section>

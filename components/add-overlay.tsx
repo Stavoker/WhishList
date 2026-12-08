@@ -2,9 +2,11 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
+import { useCopy } from "@/components/locale-provider";
 import { addWish } from "@/lib/actions";
 
 export function AddOverlay({ onClose }: { onClose: () => void }) {
+  const text = useCopy();
   const router = useRouter();
   const titleId = useId();
   const onCloseRef = useRef(onClose);
@@ -50,10 +52,10 @@ export function AddOverlay({ onClose }: { onClose: () => void }) {
       <div className="page-wrap flex h-14 items-center justify-between border-b border-[#e5e5e5]">
         <span className="w-16" />
         <h2 id={titleId} className="text-[13px] font-light uppercase">
-          Додати бажання
+          {text.addWishTitle}
         </h2>
         <button type="button" className="nav-link" onClick={onClose}>
-          Закрити
+          {text.close}
         </button>
       </div>
       <form
@@ -64,7 +66,7 @@ export function AddOverlay({ onClose }: { onClose: () => void }) {
         }}
       >
         <label className="field-label" htmlFor="wish-name">
-          Назва
+          {text.name}
         </label>
         <input
           id="wish-name"
@@ -72,11 +74,11 @@ export function AddOverlay({ onClose }: { onClose: () => void }) {
           required
           maxLength={120}
           autoFocus
-          placeholder="Пальто з вовни"
+          placeholder={text.namePlaceholder}
           className="field-input"
         />
         <label className="field-label mt-6" htmlFor="wish-url">
-          Посилання
+          {text.link}
         </label>
         <input
           id="wish-url"
@@ -93,11 +95,11 @@ export function AddOverlay({ onClose }: { onClose: () => void }) {
           </p>
         ) : (
           <p className="mt-4 text-[12px] font-light text-[#757575]">
-            Назва і адреса сторінки. Фото підтягнеться з посилання, якщо воно є.
+            {text.photoHint}
           </p>
         )}
         <button type="submit" className="btn-primary mt-8" disabled={pending}>
-          {pending ? "Додаємо" : "Додати"}
+          {pending ? text.adding : text.add}
         </button>
       </form>
     </div>

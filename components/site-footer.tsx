@@ -1,41 +1,45 @@
 import Link from "next/link";
+import { BrandMark } from "@/components/brand-mark";
+import { copy } from "@/lib/i18n";
+import { getLocale } from "@/lib/locale";
 
-export function SiteFooter({ signedIn }: { signedIn: boolean }) {
+export async function SiteFooter({ signedIn }: { signedIn: boolean }) {
+  const text = copy(await getLocale());
   return (
     <footer className="mt-auto bg-black text-white">
       <div className="page-wrap grid gap-10 py-12 md:grid-cols-3">
         <div>
-          <p className="font-display text-3xl italic">Wish</p>
+          <BrandMark className="font-display text-3xl italic leading-none text-white" />
           <p className="mt-3 max-w-xs text-[12px] font-light leading-5 text-white/80">
-            Вішліст для пари. Назва, посилання — і партнер бачить, що вам хочеться.
+            {text.footerBlurb}
           </p>
         </div>
         <div>
-          <p className="micro text-white/60">Магазин</p>
+          <p className="micro text-white/60">{text.shop}</p>
           <ul className="mt-4 space-y-2 text-[12px] font-light">
             <li>
               <Link href="/" className="hover:underline">
-                Усе
+                {text.all}
               </Link>
             </li>
             <li>
               <Link href={signedIn ? "/account" : "/signup"} className="hover:underline">
-                {signedIn ? "Акаунт" : "Створити акаунт"}
+                {signedIn ? text.account : text.createAccount}
               </Link>
             </li>
           </ul>
         </div>
         <div>
-          <p className="micro text-white/60">Акаунт</p>
+          <p className="micro text-white/60">{text.account}</p>
           <ul className="mt-4 space-y-2 text-[12px] font-light">
             <li>
               <Link href="/login" className="hover:underline">
-                Увійти
+                {text.signIn}
               </Link>
             </li>
             <li>
               <Link href="/signup" className="hover:underline">
-                Реєстрація
+                {text.register}
               </Link>
             </li>
           </ul>

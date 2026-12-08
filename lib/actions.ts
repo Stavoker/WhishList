@@ -3,6 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { messageFromError } from "@/lib/errors";
+import { copy } from "@/lib/i18n";
+import { getLocale } from "@/lib/locale";
 import { fetchPreviewImage, normalizePublicUrl } from "@/lib/preview";
 import { createClient } from "@/lib/supabase/server";
 
@@ -22,13 +24,14 @@ function cleanName(value: FormDataEntryValue | null, max: number) {
 }
 
 export async function addWish(formData: FormData) {
+  const text = copy(await getLocale());
   const { supabase, userId } = await requireUser();
-  if (!userId) return { error: "Потрібно увійти" };
+  if (!userId) return { error: text.signInRequired };
 
   const name = cleanName(formData.get("name"), 120);
   const url = normalizePublicUrl(String(formData.get("url") ?? ""));
-  if (name.length < 1) return { error: "Вкажіть назву" };
-  if (!url) return { error: "Вкажіть коректне посилання" };
+  if (name.length < 1) return { error: text.enterWishName };
+  if (!url) return { error: text.enterValidLink };
 
   const imageUrl = await fetchPreviewImage(url);
   const { error } = await supabase.from("wishlist_items").insert({
@@ -38,15 +41,16 @@ export async function addWish(formData: FormData) {
     image_url: imageUrl,
   });
 
-  if (error) return { error: "Не вдалося додати бажання" };
+  if (error) return { error: text.couldNotAdd };
   revalidatePath("/", "layout");
   return { ok: true as const };
 }
 
 export async function deleteWish(id: string) {
+  const text = copy(await getLocale());
   const { supabase, userId } = await requireUser();
-  if (!userId) return { error: "Потрібно увійти" };
-  if (!/^[0-9a-f-]{36}$/i.test(id)) return { error: "Не вдалося видалити" };
+  if (!userId) return { error: text.signInRequired };
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return { error: text.couldNotDelete };
 
   const { error } = await supabase
     .from("wishlist_items")
@@ -54,73 +58,78 @@ export async function deleteWish(id: string) {
     .eq("id", id)
     .eq("user_id", userId);
 
-  if (error) return { error: "Не вдалося видалити" };
+  if (error) return { error: text.couldNotDelete };
   revalidatePath("/", "layout");
   return { ok: true as const };
 }
 
 export async function updateDisplayName(formData: FormData) {
+  const text = copy(await getLocale());
   const { supabase, userId } = await requireUser();
-  if (!userId) return { error: "Потрібно увійти" };
+  if (!userId) return { error: text.signInRequired };
 
   const name = cleanName(formData.get("name"), 40);
-  if (name.length < 1) return { error: "Вкажіть ім’я" };
+  if (name.length < 1) return { error: text.enterDisplayName };
 
   const { error } = await supabase
     .from("profiles")
     .update({ display_name: name })
     .eq("id", userId);
 
-  if (error) return { error: "Не вдалося зберегти ім’я" };
+  if (error) return { error: text.couldNotSaveName };
   revalidatePath("/", "layout");
   return { ok: true as const };
 }
 
 export async function createCouple() {
+  const text = copy(await getLocale());
   const { supabase, userId } = await requireUser();
-  if (!userId) return { error: "Потрібно увійти" };
+  if (!userId) return { error: text.signInRequired };
 
   const { error } = await supabase.rpc("create_couple");
-  if (error) return { error: messageFromError(error, "Не вдалося створити код") };
+  if (error) return { error: messageFromError(error, text.couldNotCreateCode, text) };
   revalidatePath("/", "layout");
   return { ok: true as const };
 }
 
 export async function joinCouple(formData: FormData) {
+  const text = copy(await getLocale());
   const { supabase, userId } = await requireUser();
-  if (!userId) return { error: "Потрібно увійти" };
+  if (!userId) return { error: text.signInRequired };
 
   const code = String(formData.get("code") ?? "")
     .trim()
     .toUpperCase()
     .replace(/\s+/g, "");
   if (!/^[A-Z0-9]{8}$/.test(code)) {
-    return { error: "Код складається з 8 символів" };
+    return { error: text.codeLength };
   }
 
   const { error } = await supabase.rpc("join_couple", { code });
-  if (error) return { error: messageFromError(error, "Не вдалося приєднатися") };
+  if (error) return { error: messageFromError(error, text.couldNotJoin, text) };
   revalidatePath("/", "layout");
   return { ok: true as const };
 }
 
 export async function leaveCouple() {
+  const text = copy(await getLocale());
   const { supabase, userId } = await requireUser();
-  if (!userId) return { error: "Потрібно увійти" };
+  if (!userId) return { error: text.signInRequired };
 
   const { error } = await supabase.rpc("leave_couple");
-  if (error) return { error: messageFromError(error, "Не вдалося покинути пару") };
+  if (error) return { error: messageFromError(error, text.couldNotLeave, text) };
   revalidatePath("/", "layout");
   return { ok: true as const };
 }
 
 export async function deleteAccount(previous: { error: string } | null) {
+  const text = copy(await getLocale());
   const { supabase, userId } = await requireUser();
-  if (!userId) return previous ?? { error: "Потрібно увійти" };
+  if (!userId) return previous ?? { error: text.signInRequired };
 
   const { error } = await supabase.rpc("delete_own_account");
   if (error) {
-    return { error: messageFromError(error, "Не вдалося видалити акаунт") };
+    return { error: messageFromError(error, text.couldNotDeleteAccount, text) };
   }
 
   await supabase.auth.signOut();

@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import { Inter, Playfair_Display } from "next/font/google";
+import { LocaleProvider } from "@/components/locale-provider";
+import { copy } from "@/lib/i18n";
+import { getLocale } from "@/lib/locale";
 import "./globals.css";
 
 const inter = Inter({
@@ -17,26 +20,31 @@ const playfair = Playfair_Display({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: {
-    default: "Wish — вішліст для двох",
-    template: "%s — Wish",
-  },
-  description:
-    "Спільний вішліст для пари. Додавайте бажане — назву та посилання.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const text = copy(await getLocale());
+  return {
+    title: {
+      default: text.metaTitle,
+      template: "%s — Wish",
+    },
+    description: text.metaDescription,
+  };
+}
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const locale = await getLocale();
   return (
     <html
-      lang="uk"
+      lang={locale}
       className={`${inter.variable} ${playfair.variable} h-full antialiased`}
     >
-      <body className="flex min-h-full flex-col font-sans">{children}</body>
+      <body className="flex min-h-full flex-col font-sans">
+        <LocaleProvider locale={locale}>{children}</LocaleProvider>
+      </body>
     </html>
   );
 }

@@ -1,6 +1,8 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { isMissingSchema } from "@/lib/errors";
+import { copy } from "@/lib/i18n";
+import { getLocale } from "@/lib/locale";
 import { createClient } from "@/lib/supabase/server";
 import type { Person, ShopData, Wish } from "@/lib/types";
 
@@ -45,10 +47,12 @@ export async function loadShop(): Promise<LoadResult> {
       .maybeSingle();
   }
 
+  const text = copy(await getLocale());
+
   if (profileQuery.error || !profileQuery.data) {
     return {
       status: "error",
-      message: "Не вдалося завантажити профіль",
+      message: text.couldNotLoadProfile,
     };
   }
 
@@ -67,7 +71,7 @@ export async function loadShop(): Promise<LoadResult> {
     return { status: "setup", sql: schemaSql() };
   }
   if (membership.error) {
-    return { status: "error", message: "Не вдалося завантажити пару" };
+    return { status: "error", message: text.couldNotLoadCouple };
   }
 
   let partner: Person | null = null;
@@ -114,7 +118,7 @@ export async function loadShop(): Promise<LoadResult> {
     return { status: "setup", sql: schemaSql() };
   }
   if (itemsResult.error) {
-    return { status: "error", message: "Не вдалося завантажити вішліст" };
+    return { status: "error", message: text.couldNotLoadWishlist };
   }
 
   const items: Wish[] = (itemsResult.data ?? []).map((item) => ({

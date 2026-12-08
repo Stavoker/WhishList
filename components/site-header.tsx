@@ -3,7 +3,54 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { useCopy, useLocale } from "@/components/locale-provider";
+import { BrandMark } from "@/components/brand-mark";
+import { localeCookie, type Locale } from "@/lib/i18n";
 import { createClient } from "@/lib/supabase/client";
+
+const localeOptions: { id: Locale; label: string; name: string }[] = [
+  { id: "uk", label: "UA", name: "Українська" },
+  { id: "en", label: "EN", name: "English" },
+  { id: "de", label: "DE", name: "Deutsch" },
+];
+
+function LocaleSwitch({ tone = "dark" }: { tone?: "dark" | "light" }) {
+  const locale = useLocale();
+  const text = useCopy();
+  const router = useRouter();
+
+  return (
+    <div className="flex items-center gap-3" role="group" aria-label={text.language}>
+      {localeOptions.map((option) => {
+        const active = locale === option.id;
+        return (
+          <button
+            key={option.id}
+            type="button"
+            className={`text-[11px] font-light uppercase leading-4 ${
+              tone === "light"
+                ? active
+                  ? "border-b border-white text-white"
+                  : "text-white/60"
+                : active
+                  ? "border-b border-black"
+                  : "text-[#757575]"
+            }`}
+            aria-current={active ? "true" : undefined}
+            aria-label={option.name}
+            onClick={() => {
+              if (active) return;
+              document.cookie = localeCookie(option.id);
+              router.refresh();
+            }}
+          >
+            {option.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
 
 function MenuIcon() {
   return (
@@ -22,6 +69,7 @@ function CloseIcon() {
 }
 
 export function SiteHeader({ signedIn }: { signedIn: boolean }) {
+  const text = useCopy();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [leaving, setLeaving] = useState(false);
@@ -44,12 +92,12 @@ export function SiteHeader({ signedIn }: { signedIn: boolean }) {
 
   const links = signedIn
     ? [
-        { href: "/", label: "Усе" },
-        { href: "/account", label: "Акаунт" },
+        { href: "/", label: text.all },
+        { href: "/account", label: text.account },
       ]
     : [
-        { href: "/login", label: "Увійти" },
-        { href: "/signup", label: "Реєстрація" },
+        { href: "/login", label: text.signIn },
+        { href: "/signup", label: text.register },
       ];
 
   return (
@@ -58,10 +106,14 @@ export function SiteHeader({ signedIn }: { signedIn: boolean }) {
         href="#main"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-50 focus:bg-white focus:px-3 focus:py-2"
       >
-        До вмісту
+        {text.skip}
       </a>
-      <div className="bg-black py-2 text-center text-[10px] font-light uppercase text-white">
-        Вішліст для двох
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3 bg-black px-5 py-2 text-[10px] font-light uppercase text-white md:px-8 xl:px-28">
+        <span />
+        <span className="text-center">{text.promo}</span>
+        <span className="justify-self-end">
+          <LocaleSwitch tone="light" />
+        </span>
       </div>
       <div className="page-wrap relative flex h-14 items-center justify-between border-b border-[#e5e5e5]">
         <div className="flex flex-1 items-center">
@@ -73,14 +125,15 @@ export function SiteHeader({ signedIn }: { signedIn: boolean }) {
             onClick={() => setOpen(true)}
           >
             <MenuIcon />
-            <span className="sr-only">Меню</span>
+            <span className="sr-only">{text.menu}</span>
           </button>
         </div>
         <Link
           href="/"
-          className="absolute left-1/2 -translate-x-1/2 font-display text-[28px] italic leading-none"
+          className="absolute left-1/2 -translate-x-1/2"
+          aria-label="Wish"
         >
-          Wish
+          <BrandMark />
         </Link>
         <nav className="hidden flex-1 items-center justify-end gap-6 md:flex">
           {links.map((link) => (
@@ -95,7 +148,7 @@ export function SiteHeader({ signedIn }: { signedIn: boolean }) {
               onClick={signOut}
               disabled={leaving}
             >
-              Вийти
+              {text.signOut}
             </button>
           ) : null}
         </nav>
@@ -106,14 +159,14 @@ export function SiteHeader({ signedIn }: { signedIn: boolean }) {
           className="fixed inset-0 z-50 flex flex-col bg-white px-6 py-5"
         >
           <div className="flex items-center justify-between">
-            <p className="font-display text-[28px] italic leading-none">Wish</p>
+            <BrandMark />
             <button
               type="button"
               className="nav-link"
               onClick={() => setOpen(false)}
             >
               <CloseIcon />
-              <span className="sr-only">Закрити</span>
+              <span className="sr-only">{text.close}</span>
             </button>
           </div>
           <nav className="mt-16 flex flex-col gap-6">
@@ -134,9 +187,10 @@ export function SiteHeader({ signedIn }: { signedIn: boolean }) {
                 onClick={signOut}
                 disabled={leaving}
               >
-                Вийти
+                {text.signOut}
               </button>
             ) : null}
+            <LocaleSwitch />
           </nav>
         </div>
       ) : null}

@@ -3,6 +3,8 @@ import { SetupNotice } from "@/components/setup-notice";
 import { Shell } from "@/components/shell";
 import { Shop } from "@/components/shop";
 import { loadShop } from "@/lib/data";
+import { copy } from "@/lib/i18n";
+import { getLocale } from "@/lib/locale";
 
 export default async function HomePage() {
   const result = await loadShop();
@@ -27,7 +29,7 @@ export default async function HomePage() {
     return (
       <Shell signedIn>
         <section className="page-wrap py-24">
-          <h1 className="font-display text-5xl italic">Помилка</h1>
+          <h1 className="font-display text-5xl italic">{copy(await getLocale()).errorTitle}</h1>
           <p className="mt-4 text-[13px] font-light text-[#555555]">
             {result.message}
           </p>
