@@ -117,7 +117,6 @@
     color: #fff;
     opacity: var(--snow-opacity, 0.6);
     animation-name: snow-fall;
-    animation-duration: 32s;
     animation-timing-function: linear;
     animation-iteration-count: infinite;
   }

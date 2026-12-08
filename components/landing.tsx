@@ -4,21 +4,32 @@ import Link from "next/link";
 import { useCopy } from "@/components/locale-provider";
 import { isGiftSeason } from "@/lib/gift";
 
-const SNOW_COUNT = 42;
+const SNOW_LAYERS = [
+  { count: 36, duration: 18 },
+  { count: 34, duration: 27 },
+  { count: 30, duration: 39 },
+];
 
 function snowUnit(index: number, salt: number) {
   return ((Math.imul(index + 1, salt) >>> 0) % 1000) / 1000;
 }
 
-const FLAKES = Array.from({ length: SNOW_COUNT }, (_, index) => ({
-  left: `${3 + snowUnit(index, 2654435761) * 94}%`,
-  size: 7 + (index % 5) * 2,
-  delay: `${-(32 * index) / SNOW_COUNT}s`,
-  x1: `${(snowUnit(index, 1597334677) - 0.5) * 46}px`,
-  x2: `${(snowUnit(index, 3812015801) - 0.5) * 36}px`,
-  x3: `${(snowUnit(index, 2246822519) - 0.5) * 52}px`,
-  opacity: 0.34 + (index % 5) * 0.1,
-}));
+const FLAKES = SNOW_LAYERS.flatMap((layer, layerIndex) =>
+  Array.from({ length: layer.count }, (_, index) => {
+    const id = layerIndex * 100 + index;
+    return {
+      left: `${snowUnit(id, 2654435761) * 100}%`,
+      size: 5 + snowUnit(id, 1597334677) * 12,
+      duration: `${layer.duration}s`,
+      delay: `${-(layer.duration * index) / layer.count}s`,
+      x1: `${(snowUnit(id, 2246822519) - 0.5) * 90}px`,
+      x2: `${(snowUnit(id, 3266489917) - 0.5) * 70}px`,
+      x3: `${(snowUnit(id, 668265263) - 0.5) * 110}px`,
+      spin: `${Math.round((snowUnit(id, 374761393) - 0.5) * 80)}deg`,
+      opacity: 0.28 + snowUnit(id, 1442695041) * 0.62,
+    };
+  }),
+);
 
 function Snow() {
   return (
@@ -32,7 +43,9 @@ function Snow() {
             left: flake.left,
             width: flake.size,
             height: flake.size,
+            animationDuration: flake.duration,
             animationDelay: flake.delay,
+            rotate: flake.spin,
             ["--snow-x1" as string]: flake.x1,
             ["--snow-x2" as string]: flake.x2,
             ["--snow-x3" as string]: flake.x3,
